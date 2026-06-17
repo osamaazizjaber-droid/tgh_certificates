@@ -489,6 +489,70 @@ function AdminDashboard() {
     }
   };
 
+  const handleDeleteAllData = async () => {
+    if (participants.length === 0) {
+      alert('There is no data to delete.');
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      '🚨 WARNING: Are you sure you want to delete ALL participant records from the database?\nThis action is permanent and CANNOT be undone!'
+    );
+    if (!confirmDelete) return;
+
+    const doubleCheck = window.prompt(
+      'Type "DELETE ALL" (case-sensitive) to confirm permanent deletion of all data:'
+    );
+    if (doubleCheck !== 'DELETE ALL') {
+      alert('Deletion cancelled. Confirmation text did not match.');
+      return;
+    }
+
+    setLoadingParticipants(true);
+    try {
+      const { error } = await supabase
+        .from('standalone_certificates')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+
+      if (error) throw error;
+
+      setSelectedIds([]);
+      await fetchParticipants();
+      alert('✓ All participant records have been deleted successfully.');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to delete all data: ' + err.message);
+    } finally {
+      setLoadingParticipants(false);
+    }
+  };
+
+  const downloadExcelTemplate = () => {
+    const headers = [
+      {
+        'Participant Name': 'John Doe / جون دو',
+        'Project Code': 'KU50',
+        'Traininging no/Batch': 'Batch 1 / الدفعة الأولى',
+        'Facilitator': 'Trainer Name / اسم المدرب'
+      }
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(headers);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Import Template');
+
+    const wscols = [
+      { wch: 30 },
+      { wch: 15 },
+      { wch: 25 },
+      { wch: 25 }
+    ];
+    worksheet['!cols'] = wscols;
+
+    XLSX.writeFile(workbook, 'TGH_Participants_Import_Template.xlsx');
+  };
+
   // ==========================================
   // EXCEL IMPORT PARSING
   // ==========================================
@@ -1433,6 +1497,16 @@ function AdminDashboard() {
                     🗑️ Delete Selected ({selectedIds.length})
                   </button>
                 )}
+
+                {participants.length > 0 && (
+                  <button className="btn btn-danger" onClick={handleDeleteAllData}>
+                    🚨 Delete All Data
+                  </button>
+                )}
+
+                <button className="btn btn-secondary" onClick={downloadExcelTemplate}>
+                  📄 Download Template
+                </button>
 
                 <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
                   📥 Import Excel
