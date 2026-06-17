@@ -372,7 +372,7 @@ export async function downloadSingleCertificatePdf(participant, design) {
 
   try {
     const canvas = await html2canvas(container.firstElementChild, {
-      scale: 2, // high res density
+      scale: 4, // high res density
       useCORS: true,
       width: 1123,
       height: 794
